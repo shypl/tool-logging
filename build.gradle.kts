@@ -1,15 +1,14 @@
 plugins {
-	kotlin("jvm") version "2.3.10"
+	kotlin("jvm") version "2.4.21"
 	id("java-library")
 	id("maven-publish")
 	id("nebula.release") version "19.0.10"
-	jacoco
 }
 
 group = "org.shypl.tool"
 
 kotlin {
-	jvmToolchain(21)
+	jvmToolchain(25)
 }
 
 repositories {
@@ -20,41 +19,31 @@ dependencies {
 	implementation("org.slf4j:slf4j-api:2.0.17")
 	
 	testImplementation(kotlin("test"))
-	testImplementation("ch.qos.logback:logback-classic:1.5.25")
+	testImplementation("ch.qos.logback:logback-classic:1.6.3")
 }
 
 java {
 	withSourcesJar()
 }
 
-jacoco {
-	toolVersion = "0.8.14"
-}
-
-tasks.test {
-	finalizedBy(tasks.jacocoTestReport)
-}
-
-tasks.jacocoTestReport {
-	dependsOn(tasks.test)
-	reports {
-		xml.required = true
-		html.required = true
-	}
-}
-
 publishing {
 	publications.create<MavenPublication>("Library") {
 		from(components["java"])
 	}
-	if (project.hasProperty("shypl.maven.url")) {
-		repositories.maven(project.property("shypl.maven.url") as String).credentials {
-			username = project.property("shypl.maven.username") as String
-			password = project.property("shypl.maven.password") as String
+	val shyplMavenUrl = providers.gradleProperty("shyplMavenUrl")
+	if (shyplMavenUrl.isPresent) {
+		repositories.maven {
+			name = "shyplMaven"
+			url = uri(shyplMavenUrl.get())
+			credentials(PasswordCredentials::class)
 		}
 	}
 }
 
 tasks.release {
-	finalizedBy(tasks.publish)
+	dependsOn(tasks.publish)
+}
+
+tasks.withType<PublishToMavenRepository>().configureEach {
+	mustRunAfter(tasks.build, tasks.named("prepare"))
 }
