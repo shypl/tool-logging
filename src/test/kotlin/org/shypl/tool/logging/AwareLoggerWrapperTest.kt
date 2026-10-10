@@ -1,33 +1,12 @@
 package org.shypl.tool.logging
 
 import ch.qos.logback.classic.Level
-import ch.qos.logback.classic.LoggerContext
-import ch.qos.logback.core.read.ListAppender
 import org.slf4j.LoggerFactory
 import org.slf4j.spi.LocationAwareLogger
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class AwareLoggerWrapperTest {
-	private val loggerContext = LoggerFactory.getILoggerFactory() as LoggerContext
-	private val rootLogger = loggerContext.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME)
-	private val listAppender = ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>()
-
-	@BeforeTest
-	fun setup() {
-		rootLogger.level = Level.TRACE
-		listAppender.start()
-		rootLogger.addAppender(listAppender)
-	}
-
-	@AfterTest
-	fun tearDown() {
-		rootLogger.detachAppender(listAppender)
-		listAppender.list.clear()
-		rootLogger.level = Level.WARN
-	}
+class AwareLoggerWrapperTest : LogbackTest() {
 
 	@Test
 	fun testAwareLoggerWrapperIsLocationAware() {
@@ -138,37 +117,5 @@ class AwareLoggerWrapperTest {
 		assertEquals(Level.DEBUG, listAppender.list[3].level)
 		assertEquals("aware log trace", listAppender.list[4].message)
 		assertEquals(Level.TRACE, listAppender.list[4].level)
-	}
-	
-	@Test
-	fun testAwareLoggerWrapperSyntheticDefaultLogMethod() {
-		val logger = loggerContext.getLogger("test.aware.synthetic.default")
-		logger.level = Level.TRACE
-		val wrapper = AwareLoggerWrapper(logger as LocationAwareLogger)
-		val method = AwareLoggerWrapper::class.java.getDeclaredMethod(
-			"log\$default",
-			AwareLoggerWrapper::class.java,
-			Int::class.javaPrimitiveType,
-			String::class.java,
-			Throwable::class.java,
-			Int::class.javaPrimitiveType,
-			Any::class.java
-		)
-		
-		method.isAccessible = true
-		method.invoke(
-			null,
-			wrapper,
-			LocationAwareLogger.INFO_INT,
-			"aware synthetic default",
-			RuntimeException("ignored because of default mask"),
-			4,
-			null
-		)
-		
-		assertEquals(1, listAppender.list.size)
-		assertEquals("aware synthetic default", listAppender.list[0].message)
-		assertEquals(Level.INFO, listAppender.list[0].level)
-		assertEquals(null, listAppender.list[0].throwableProxy)
 	}
 }

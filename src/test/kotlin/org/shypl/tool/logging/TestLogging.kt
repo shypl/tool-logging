@@ -38,9 +38,15 @@ class TestLogging {
 	
 	@Test
 	fun getLoggerByOwnAndNameReturnsEqualObjects() {
-		val a = StubClass().ownLogger
+		val a = StubClass().ownLogger()
 		val b = Logging.getLogger("org.shypl.tool.logging.StubClass")
 		
 		assertEquals(a, b)
+	}
+	
+	@Test
+	fun ownLoggerOfCompanionIsNamedAfterEnclosingClass() {
+		assertEquals("org.shypl.tool.logging.StubClass", StubClass.companionLogger.name)
+		assertEquals("org.shypl.tool.logging.StubClass\$Nested", StubClass.Nested.ownLogger().name)
 	}
 }

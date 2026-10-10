@@ -1,32 +1,10 @@
 package org.shypl.tool.logging
 
 import ch.qos.logback.classic.Level
-import ch.qos.logback.classic.LoggerContext
-import ch.qos.logback.core.read.ListAppender
-import org.slf4j.LoggerFactory
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class MessageTransformerLoggerTest {
-	private val loggerContext = LoggerFactory.getILoggerFactory() as LoggerContext
-	private val rootLogger = loggerContext.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME)
-	private val listAppender = ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>()
-
-	@BeforeTest
-	fun setup() {
-		rootLogger.level = Level.TRACE
-		listAppender.start()
-		rootLogger.addAppender(listAppender)
-	}
-
-	@AfterTest
-	fun tearDown() {
-		rootLogger.detachAppender(listAppender)
-		listAppender.list.clear()
-		rootLogger.level = Level.WARN
-	}
+class MessageTransformerLoggerTest : LogbackTest() {
 
 	@Test
 	fun testMessageTransformerLoggerName() {

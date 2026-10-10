@@ -32,6 +32,58 @@ internal abstract class AbstractLoggerWrapper<L : Slf4jLogger>(protected val log
 		}
 	}
 	
+	// All public logging methods must be declared in this class: their frames are skipped by FQCN.
+	
+	override fun error(message: String) {
+		log(LOGGER_WRAPPER_FQCN, Level.ERROR, message, null)
+	}
+	
+	override fun error(message: String, error: Throwable?) {
+		log(LOGGER_WRAPPER_FQCN, Level.ERROR, message, error)
+	}
+	
+	override fun warn(message: String) {
+		log(LOGGER_WRAPPER_FQCN, Level.WARN, message, null)
+	}
+	
+	override fun warn(message: String, error: Throwable?) {
+		log(LOGGER_WRAPPER_FQCN, Level.WARN, message, error)
+	}
+	
+	override fun info(message: String) {
+		log(LOGGER_WRAPPER_FQCN, Level.INFO, message, null)
+	}
+	
+	override fun info(message: String, error: Throwable?) {
+		log(LOGGER_WRAPPER_FQCN, Level.INFO, message, error)
+	}
+	
+	override fun debug(message: String) {
+		log(LOGGER_WRAPPER_FQCN, Level.DEBUG, message, null)
+	}
+	
+	override fun debug(message: String, error: Throwable?) {
+		log(LOGGER_WRAPPER_FQCN, Level.DEBUG, message, error)
+	}
+	
+	override fun trace(message: String) {
+		log(LOGGER_WRAPPER_FQCN, Level.TRACE, message, null)
+	}
+	
+	override fun trace(message: String, error: Throwable?) {
+		log(LOGGER_WRAPPER_FQCN, Level.TRACE, message, error)
+	}
+	
+	override fun log(level: Level, message: String) {
+		log(LOGGER_WRAPPER_FQCN, level, message, null)
+	}
+	
+	override fun log(level: Level, message: String, error: Throwable?) {
+		log(LOGGER_WRAPPER_FQCN, level, message, error)
+	}
+	
+	abstract fun log(fqcn: String, level: Level, message: String, error: Throwable?)
+	
 	override fun equals(other: Any?): Boolean {
 		if (this === other) return true
 		if (javaClass != other?.javaClass) return false
@@ -45,3 +97,5 @@ internal abstract class AbstractLoggerWrapper<L : Slf4jLogger>(protected val log
 		return logger.hashCode()
 	}
 }
+
+private val LOGGER_WRAPPER_FQCN: String = AbstractLoggerWrapper::class.java.name

@@ -1,11 +1,22 @@
 package org.shypl.tool.logging
 
+import java.lang.reflect.Modifier
+
 inline fun <reified T : Any> Logging.getLogger(): Logger {
 	return getLogger(T::class)
 }
 
-inline val Any.ownLogger: Logger
-	get() = Logging.getLogger(this::class)
+/**
+ * Returns a logger named after the class of this object, or after the enclosing class if this is a companion object.
+ */
+fun Any.ownLogger(): Logger {
+	val clazz = javaClass
+	val outer = clazz.declaringClass
+	val isCompanion = outer != null && outer.declaredFields.any {
+		Modifier.isStatic(it.modifiers) && it.type == clazz && it.name == clazz.simpleName
+	}
+	return Logging.getLogger(if (isCompanion) outer.kotlin else clazz.kotlin)
+}
 
 inline fun Logger.error(message: () -> String) {
 	if (errorEnabled) error(message())

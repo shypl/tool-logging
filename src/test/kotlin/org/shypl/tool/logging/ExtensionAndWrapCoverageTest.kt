@@ -17,7 +17,7 @@ class ExtensionAndWrapCoverageTest {
 		}
 		assertTrue(reifiedCallError.targetException is UnsupportedOperationException)
 		
-		val getOwnLoggerMethod = extClass.getMethod("getOwnLogger", Any::class.java)
+		val getOwnLoggerMethod = extClass.getMethod("ownLogger", Any::class.java)
 		val ownLogger = getOwnLoggerMethod.invoke(null, StubClass()) as Logger
 		assertEquals(Logging.getLogger(StubClass::class), ownLogger)
 	}
@@ -134,7 +134,7 @@ class ExtensionAndWrapCoverageTest {
 			}
 		} as org.slf4j.Logger
 		
-		val wrapped = wrapMethod.invoke(null, slf4jLogger) as Logger
+		val wrapped = wrapMethod.invoke(Logging, slf4jLogger) as Logger
 		
 		assertTrue(wrapped is DefaultLoggerWrapper)
 		assertEquals("proxy.logger", wrapped.name)
@@ -185,24 +185,48 @@ class ExtensionAndWrapCoverageTest {
 			Level.TRACE -> traceEnabled
 		}
 		
+		override fun error(message: String) {
+			calls += LoggedCall(Level.ERROR, message, null)
+		}
+		
 		override fun error(message: String, error: Throwable?) {
 			calls += LoggedCall(Level.ERROR, message, error)
+		}
+		
+		override fun warn(message: String) {
+			calls += LoggedCall(Level.WARN, message, null)
 		}
 		
 		override fun warn(message: String, error: Throwable?) {
 			calls += LoggedCall(Level.WARN, message, error)
 		}
 		
+		override fun info(message: String) {
+			calls += LoggedCall(Level.INFO, message, null)
+		}
+		
 		override fun info(message: String, error: Throwable?) {
 			calls += LoggedCall(Level.INFO, message, error)
+		}
+		
+		override fun debug(message: String) {
+			calls += LoggedCall(Level.DEBUG, message, null)
 		}
 		
 		override fun debug(message: String, error: Throwable?) {
 			calls += LoggedCall(Level.DEBUG, message, error)
 		}
 		
+		override fun trace(message: String) {
+			calls += LoggedCall(Level.TRACE, message, null)
+		}
+		
 		override fun trace(message: String, error: Throwable?) {
 			calls += LoggedCall(Level.TRACE, message, error)
+		}
+		
+		override fun log(level: Level, message: String) {
+			calls += LoggedCall(level, message, null)
 		}
 		
 		override fun log(level: Level, message: String, error: Throwable?) {

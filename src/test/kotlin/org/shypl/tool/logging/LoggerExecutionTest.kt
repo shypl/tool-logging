@@ -1,33 +1,11 @@
 package org.shypl.tool.logging
 
 import ch.qos.logback.classic.Level
-import ch.qos.logback.classic.LoggerContext
-import ch.qos.logback.classic.spi.ILoggingEvent
-import ch.qos.logback.core.read.ListAppender
-import org.slf4j.LoggerFactory
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
+import org.slf4j.helpers.SubstituteLogger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class LoggerExecutionTest {
-	private val loggerContext = LoggerFactory.getILoggerFactory() as LoggerContext
-	private val rootLogger = loggerContext.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME)
-	private val listAppender = ListAppender<ILoggingEvent>()
-	
-	@BeforeTest
-	fun setup() {
-		loggerContext.getLogger("test").level = Level.TRACE
-		loggerContext.getLogger(LoggerExecutionTest::class.java).level = Level.TRACE
-		listAppender.start()
-		rootLogger.addAppender(listAppender)
-	}
-	
-	@AfterTest
-	fun tearDown() {
-		rootLogger.detachAppender(listAppender)
-		listAppender.list.clear()
-	}
+class LoggerExecutionTest : LogbackTest() {
 	
 	@Test
 	fun testLevels() {
@@ -86,27 +64,39 @@ class LoggerExecutionTest {
 	@Test
 	fun testLocationAwareness() {
 		val logger = Logging.getLogger(LoggerExecutionTest::class)
+		val wrapped = logger.wrap("[P] ")
+		val doubleWrapped = wrapped.wrap { "<$it>" }
+		val error = RuntimeException()
 		
-		// This call should be recorded as coming from LoggerExecutionTest, not AwareLoggerWrapper
-		logger.error("location test")
+		logger.error("direct")
+		logger.error("direct with throwable", error)
+		logger.log(org.shypl.tool.logging.Level.INFO, "log")
+		logger.info { "lazy" }
+		logger.info(error) { "lazy with throwable" }
+		wrapped.info("wrapped")
+		wrapped.log(org.shypl.tool.logging.Level.INFO, "wrapped log", error)
+		wrapped.debug { "wrapped lazy" }
+		doubleWrapped.warn("double wrapped")
 		
-		val event = listAppender.list[0]
-		
-		// Force Logback to generate caller data
-		// PatternLayout is usually what triggers this, so we simulate it by accessing stack trace if empty
-		// But we want to test if FQCN is correct for SLF4J
-		
-		val callerData = event.callerData
-		
-		if (callerData == null || callerData.isEmpty()) {
-			// Logback sometimes needs an appender with a layout that uses location
-			// Since we can't easily change that now, we just log a message
-			println("[DEBUG_LOG] Logback caller data not populated in this environment")
+		assertEquals(9, listAppender.list.size)
+		listAppender.list.forEach {
+			val caller = it.callerData.first()
+			assertEquals(LoggerExecutionTest::class.java.name, caller.className, it.message)
+			assertEquals("testLocationAwareness", caller.methodName, it.message)
 		}
-		else {
-			assertEquals(LoggerExecutionTest::class.java.name, callerData[0].className)
-			assertEquals("testLocationAwareness", callerData[0].methodName)
-		}
+	}
+	
+	@Test
+	fun testLocationAwarenessOfSubstituteLogger() {
+		val substitute = SubstituteLogger("test.substitute", null, false)
+		substitute.setDelegate(loggerContext.getLogger("test.substitute"))
+		val logger = DefaultLoggerWrapper(substitute)
+		
+		logger.info("substitute")
+		
+		assertEquals(1, listAppender.list.size)
+		assertEquals("substitute", listAppender.list[0].message)
+		assertEquals("testLocationAwarenessOfSubstituteLogger", listAppender.list[0].callerData.first().methodName)
 	}
 	
 	@Test

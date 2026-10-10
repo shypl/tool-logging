@@ -15,7 +15,6 @@ object Logging {
 		return wrap(LoggerFactory.getLogger(clazz.java))
 	}
 	
-	@JvmStatic
 	private fun wrap(logger: org.slf4j.Logger): Logger {
 		return if (logger is LocationAwareLogger)
 			AwareLoggerWrapper(logger)
