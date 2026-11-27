@@ -30,13 +30,10 @@ publishing {
 	publications.create<MavenPublication>("Library") {
 		from(components["java"])
 	}
-	val shyplMavenUrl = providers.gradleProperty("shyplMavenUrl")
-	if (shyplMavenUrl.isPresent) {
-		repositories.maven {
-			name = "shyplMaven"
-			url = uri(shyplMavenUrl.get())
-			credentials(PasswordCredentials::class)
-		}
+	repositories.maven {
+		name = "shyplMaven"
+		setUrl(providers.gradleProperty("shyplMavenUrl"))
+		credentials(PasswordCredentials::class)
 	}
 }
 
